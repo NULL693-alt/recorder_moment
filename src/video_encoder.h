@@ -2,7 +2,7 @@
 // video_encoder.h — codificacion de video con FFmpeg
 //
 // Esta clase encapsula el lado de FFmpeg: elegir el mejor codificador de video
-// disponible (h264_qsv en Intel, h264_nvenc en NVIDIA, h264_amf en AMD y
+// disponible (h264_mf en Intel, h264_nvenc en NVIDIA, h264_amf en AMD y
 // libx264 como ultimo recurso) y codificar cada frame NV12 que le llega. La
 // conversion de color (BGRA/RGBA/HDR -> NV12) y el escalado ya vienen hechos
 // desde la GPU (gpu_convert.*).

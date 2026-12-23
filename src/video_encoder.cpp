@@ -12,6 +12,11 @@ extern "C" {
 // ---------------------------------------------------------------------------
 // Codificadores que probamos, en orden. El primero que abra es el que se usa.
 // Los *_qsv son los de las GPU Intel (Intel Arc incluida).
+//
+// En Intel, H.264 va por h264_mf (Media Foundation, usa la misma GPU) y no por
+// h264_qsv: con ese, el driver de Intel (igdgmm64.dll, visto en 32.0.101.9261)
+// pierde 2,4 KB por frame que no se recuperan ni cerrando el codificador: a
+// 30 fps, ~4 GB en 15 horas. av1_qsv no tiene el problema.
 // ---------------------------------------------------------------------------
 struct CandidateDef {
     const char *name;
@@ -20,9 +25,10 @@ struct CandidateDef {
 };
 
 static const CandidateDef kH264[] = {
-    {"h264_qsv", true, "veryfast"},
     {"h264_nvenc", false, nullptr},
     {"h264_amf", false, nullptr},
+    {"h264_mf", false, nullptr},
+    {"h264_qsv", true, "veryfast"},
     {"libx264", false, "veryfast"},
 };
 
@@ -132,6 +138,11 @@ bool VideoEncoder::try_open(const Candidate &cand, int fps, int bitrate_kbps) {
     ctx->max_b_frames = 0;
     ctx->bit_rate = (int64_t)bitrate_kbps * 1000;
     if (strcmp(cand.name, "libx264") == 0) ctx->rc_buffer_size = bitrate_kbps * 2000;
+
+    if (strcmp(cand.name, "h264_mf") == 0) {
+        av_opt_set_int(ctx->priv_data, "hw_encoding", 1, 0); // si no, va por CPU
+        ctx->profile = AV_PROFILE_H264_HIGH;                 // si no, sale en Baseline
+    }
 
     // El NV12 que arma gpu_convert es BT.709 rango limitado: lo anotamos en el
     // stream para que los reproductores muestren los colores bien.

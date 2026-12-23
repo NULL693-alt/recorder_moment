@@ -111,6 +111,23 @@ static void test_prune_keeps_keyframe() {
     CHECK(buf2.buffered_seconds() <= 5.0 + 15.0 + 2.0);
 }
 
+// Los codificadores entregan paquetes chicos dentro de bloques de varios MB: el
+// buffer no tiene que quedarse con el bloque entero.
+static void test_buffer_does_not_keep_big_blocks() {
+    ClipBuffer buf(10);
+    AVPacket *p = av_packet_alloc();
+    CHECK(av_new_packet(p, 4 << 20) == 0);
+    p->size = 1000;
+    p->flags = AV_PKT_FLAG_KEY;
+    AVBufferRef *block = av_buffer_ref(p->buf);
+    buf.push_video(p, 0, true);
+    buf.push_audio(0, p, 0);
+    av_packet_free(&p);
+    CHECK(buf.count() == 1);
+    CHECK(av_buffer_get_ref_count(block) == 1); // solo queda la nuestra
+    av_buffer_unref(&block);
+}
+
 static void test_snapshot_is_independent() {
     ClipBuffer buf(10);
     for (int i = 0; i < 60; i++) {
@@ -529,6 +546,7 @@ int main() {
     } tests[] = {
         {"buffer: la poda no tira el keyframe", test_prune_keeps_keyframe},
         {"buffer: la copia es independiente", test_snapshot_is_independent},
+        {"buffer: no retiene los bloques grandes", test_buffer_does_not_keep_big_blocks},
         {"buffer: clip H.264 con 3 pistas de audio", test_clip_with_three_audio_tracks},
         {"config: guardar y leer", test_config_roundtrip},
         {"config: ajustes viejos y valores raros", test_config_migration_and_sanitize},

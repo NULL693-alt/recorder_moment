@@ -1,6 +1,7 @@
 #include "clip_buffer.h"
 
 #include <cstdio>
+#include <cstring>
 #include <vector>
 
 extern "C" {
@@ -75,9 +76,23 @@ std::unique_ptr<ClipBuffer> ClipBuffer::snapshot() const {
     return copy;
 }
 
+// Copia el paquete en un bloque de su tamano. av_packet_clone() comparte el
+// bloque del codificador, que reserva varios MB para paquetes de unos pocos KB:
+// con miles en el buffer eran ~15 GB reservados.
+static AVPacket *copy_packet(const AVPacket *pkt) {
+    AVPacket *copy = av_packet_alloc();
+    if (!copy) return nullptr;
+    if (av_new_packet(copy, pkt->size) < 0 || av_packet_copy_props(copy, pkt) < 0) {
+        av_packet_free(&copy);
+        return nullptr;
+    }
+    if (pkt->size > 0) memcpy(copy->data, pkt->data, (size_t)pkt->size);
+    return copy;
+}
+
 void ClipBuffer::push_video(const AVPacket *pkt, int64_t pts_us, bool keyframe) {
     (void)keyframe; // el flag ya viene dentro del paquete
-    AVPacket *copy = av_packet_clone(pkt);
+    AVPacket *copy = copy_packet(pkt);
     if (!copy) return;
     video_.push_back(Entry{copy, pts_us});
     last_video_us_ = pts_us;
@@ -86,7 +101,7 @@ void ClipBuffer::push_video(const AVPacket *pkt, int64_t pts_us, bool keyframe) 
 
 void ClipBuffer::push_audio(int track, const AVPacket *pkt, int64_t pts_us) {
     if (track < 0 || track >= (int)audio_.size()) return;
-    AVPacket *copy = av_packet_clone(pkt);
+    AVPacket *copy = copy_packet(pkt);
     if (!copy) return;
     audio_[(size_t)track].push_back(Entry{copy, pts_us});
     prune(audio_[(size_t)track], seconds_, pts_us);

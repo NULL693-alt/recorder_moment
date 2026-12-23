@@ -21,14 +21,14 @@ Lo que cambio al migrar:
 | Linux                                | Windows                                        |
 | ------------------------------------ | ---------------------------------------------- |
 | portal XDG + PipeWire (captura)      | DXGI Desktop Duplication (DirectX 11)          |
-| `h264_vaapi` (GPU Intel)             | `h264_qsv` / `h264_nvenc` / `h264_amf` / `libx264` |
+| `h264_vaapi` (GPU Intel)             | `h264_mf` / `h264_nvenc` / `h264_amf` / `libx264` |
 | `signal(SIGINT)` para cortar         | `SetConsoleCtrlHandler` (Ctrl+C)               |
 
 Se puede elegir el **codec**: **H.264** (se reproduce en todos lados) o
 **AV1** (mejor calidad por Mbps: con un 30-40% menos de bitrate se ve igual).
 El codificador se elige solo segun la GPU:
 
-- H.264: `h264_qsv` (Intel Quick Sync), `h264_nvenc` (NVIDIA), `h264_amf`
+- H.264: `h264_mf` (Intel, por Media Foundation), `h264_nvenc` (NVIDIA), `h264_amf`
   (AMD) y, si ninguno anda, `libx264` (CPU).
 - AV1: `av1_qsv` (Intel Arc), `av1_nvenc` (NVIDIA RTX 40+), `av1_amf` (AMD
   RX 7000+). Si la GPU no codifica AV1, se graba en H.264 y se avisa.
@@ -87,8 +87,8 @@ resources/
 ## Requisitos
 
 - Windows 10 u 11 (64 bits).
-- Una GPU. Con la Intel Arc B580 que esta en esta maquina se usa `h264_qsv`
-  (Quick Sync), o sea que la codificacion no carga la CPU.
+- Una GPU. Con la Intel Arc B580 que esta en esta maquina se usa `h264_mf`
+  (Media Foundation), o sea que la codificacion no carga la CPU.
 - Un dispositivo de salida de audio (para el sonido del sistema) y, si queres
   que se escuche tu voz, un microfono. Si no hay microfono igual graba, solo
   que sin tu voz.
@@ -241,7 +241,7 @@ Mientras graba te muestra el estado en la consola:
 Capturando el monitor #0. Con audio (sistema + microfono). Apreta F9 para guardar los ultimos 120 s en un clip. Ctrl+C para salir.
 [audio] 48000 Hz, 2 canales (sistema + microfono)
 [audio] codificador: aac @ 48000 Hz, 160 kbps
-[ffmpeg] listo: 1600x900 @ 60 fps, 12000 kbps (codificador: h264_qsv)
+[ffmpeg] listo: 1600x900 @ 60 fps, 12000 kbps (codificador: h264_mf)
 [grabando] 3600 frames | buffer 60 s / 120 s | F9 = guardar clip | Ctrl+C = salir
 ```
 
