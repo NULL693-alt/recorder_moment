@@ -13,6 +13,7 @@
 //
 // Se corre con:  ctest --test-dir build   (o build\recorder_tests.exe)
 // ============================================================================
+#include "audio_capture.h"
 #include "audio_encoder.h"
 #include "clip_buffer.h"
 #include "clip_editor.h"
@@ -221,6 +222,17 @@ static void test_clip_with_three_audio_tracks() {
 // ---------------------------------------------------------------------------
 // Config
 // ---------------------------------------------------------------------------
+static void test_peak_limiter() {
+    PeakLimiter l;
+    CHECK(l.gain(1000.0f) == 1.0f);
+    CHECK(l.gain(32767.0f) == 1.0f);
+    CHECK_NEAR(l.gain(65534.0f) * 65534.0f, 32767.0, 1.0); // el pico justo entra
+    float after = l.gain(1000.0f);
+    CHECK(after < 0.6f); // no vuelve de golpe
+    for (int i = 0; i < 48000; i++) after = l.gain(1000.0f);
+    CHECK(after == 1.0f); // pero al segundo ya volvio
+}
+
 static void test_config_roundtrip() {
     std::string path = (temp_dir() / "config_test.ini").u8string();
     AppConfig a;
@@ -253,14 +265,14 @@ static void test_config_migration_and_sanitize() {
     {
         FILE *f = fopen(path.c_str(), "w");
         // Config de antes: sin record_on_start, con valores raros.
-        fputs("minimize_to_tray=1\nfps=-5\nmic_volume=999\nhotkey_vk=0\nvideo_codec=xyz\n", f);
+        fputs("minimize_to_tray=1\nfps=-5\nmic_volume=9999\nhotkey_vk=0\nvideo_codec=xyz\n", f);
         fclose(f);
     }
     AppConfig c;
     CHECK(config_load(c, path));
     CHECK(c.record_on_start);      // antes "bandeja" tambien grababa al abrir
     CHECK(c.fps == 60);
-    CHECK(c.mic_volume == 200);
+    CHECK(c.mic_volume == 1000);
     CHECK(c.hotkey_vk == 0x78);    // F9
     CHECK(c.video_codec == "h264");
 
@@ -548,6 +560,7 @@ int main() {
         {"buffer: la copia es independiente", test_snapshot_is_independent},
         {"buffer: no retiene los bloques grandes", test_buffer_does_not_keep_big_blocks},
         {"buffer: clip H.264 con 3 pistas de audio", test_clip_with_three_audio_tracks},
+        {"audio: limitador de picos", test_peak_limiter},
         {"config: guardar y leer", test_config_roundtrip},
         {"config: ajustes viejos y valores raros", test_config_migration_and_sanitize},
         {"config: nombres de atajos", test_hotkey_names},

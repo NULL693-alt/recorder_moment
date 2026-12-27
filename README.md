@@ -153,7 +153,7 @@ Se abre una ventana con:
 - **Grabar el cursor del mouse**: si se desmarca, los clips salen sin cursor.
 - **Grabar audio** y **Grabar microfono**, mas dos desplegables para elegir el
   dispositivo de salida y el **microfono** (con *Refrescar dispositivos*),
-  un **volumen del microfono** (0–200%) y el **bitrate de audio** (64–320
+  un **volumen del microfono** (0–1000%) y el **bitrate de audio** (64–320
   kbps).
 - **Pistas separadas**: si se marca, el clip lleva 3 pistas de audio: la
   *Mezcla* (la que suena en cualquier reproductor), solo el *Sistema* y solo el

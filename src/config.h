@@ -22,7 +22,7 @@ struct AppConfig {
     int kbps = 12000;            // bitrate de video
     int clip_seconds = 120;      // cuantos segundos guarda el clip
     int audio_kbps = 160;        // bitrate del audio (AAC)
-    int mic_volume = 100;        // volumen del microfono, en % (0..200)
+    int mic_volume = 100;        // volumen del microfono, en % (0..1000)
     int out_height = 0;          // altura del video de salida; 0 = nativa
     std::string video_codec = "h264"; // "h264" o "av1"
     bool audio_enabled = true;   // grabar audio (sistema + microfono)

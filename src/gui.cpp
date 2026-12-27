@@ -1037,8 +1037,11 @@ static void draw_settings(bool running) {
     draw_device_combo("Entrada de microfono", g.inputs, g.mic_sel);
     ImGui::Text("Volumen del microfono");
     ImGui::SetNextItemWidth(-1.0f);
-    ImGui::SliderInt("##micvol", &g.cfg.mic_volume, 0, 200, "%d %%",
+    ImGui::SliderInt("##micvol", &g.cfg.mic_volume, 0, 1000, "%d %%",
                      ImGuiSliderFlags_AlwaysClamp);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Si tu voz sale baja, subilo: los gritos no distorsionan. "
+                          "Ctrl+clic para escribir el numero.");
     ImGui::Text("Calidad de audio (Bitrate kbps)");
     ImGui::SetNextItemWidth(-1.0f);
     ImGui::SliderInt("##audiobitrate", &g.cfg.audio_kbps, 64, 320, "%d kbps",

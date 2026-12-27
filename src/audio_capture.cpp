@@ -1,6 +1,8 @@
 #include "audio_capture.h"
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 
@@ -343,21 +345,28 @@ void AudioCapture::produce_locked() {
         const float mic_gain = mic_gain_;
 
         for (int f = 0; f < block; f++) {
+            const size_t i = (size_t)f * channels_;
+            const int16_t *a = (f < sys_frames) ? &sys_.fifo[i] : nullptr;
+            const int16_t *b = (f < mic_frames) ? &mic_.fifo[i] : nullptr;
+
+            // Los limitadores miran todos los canales juntos, asi no se mueve
+            // el estereo.
+            float mic_peak = 0.0f;
+            for (int c = 0; b && c < channels_; c++)
+                mic_peak = std::max(mic_peak, std::fabs(b[c] * mic_gain));
+            const float mg = mic_gain * mic_limiter_.gain(mic_peak);
+
+            float mix_peak = 0.0f;
+            for (int c = 0; c < channels_; c++)
+                mix_peak = std::max(mix_peak, std::fabs((a ? a[c] : 0) + (b ? b[c] * mg : 0.0f)));
+            const float vg = mix_limiter_.gain(mix_peak);
+
             for (int c = 0; c < channels_; c++) {
-                int a = (f < sys_frames) ? sys_.fifo[(size_t)f * channels_ + c] : 0;
-                int b = (f < mic_frames && has_mic_) ? mic_.fifo[(size_t)f * channels_ + c] : 0;
-                if (mic_gain != 1.0f && b != 0) {
-                    b = (int)(b * mic_gain + (b > 0 ? 0.5f : -0.5f));
-                    if (b > 32767) b = 32767;
-                    if (b < -32768) b = -32768;
-                }
-                int v = a + b;
-                if (v > 32767) v = 32767;
-                if (v < -32768) v = -32768;
-                size_t i = (size_t)f * channels_ + c;
-                dst[kMix][i] = (int16_t)v;
-                if (dst[kSystem]) dst[kSystem][i] = (int16_t)a;
-                if (dst[kMic]) dst[kMic][i] = (int16_t)b;
+                const float sys = a ? a[c] : 0.0f;
+                const float mic = b ? b[c] * mg : 0.0f;
+                dst[kMix][i + c] = (int16_t)std::lrint((sys + mic) * vg);
+                if (dst[kSystem]) dst[kSystem][i + c] = (int16_t)sys;
+                if (dst[kMic]) dst[kMic][i + c] = (int16_t)std::lrint(mic);
             }
         }
 

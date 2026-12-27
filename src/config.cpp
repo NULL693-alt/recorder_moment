@@ -116,7 +116,7 @@ bool config_load(AppConfig &cfg, const std::string &path) {
     if (cfg.clip_seconds <= 0) cfg.clip_seconds = 120;
     if (cfg.audio_kbps <= 0) cfg.audio_kbps = 160;
     if (cfg.mic_volume < 0) cfg.mic_volume = 0;
-    if (cfg.mic_volume > 200) cfg.mic_volume = 200;
+    if (cfg.mic_volume > 1000) cfg.mic_volume = 1000;
     if (cfg.out_height < 0) cfg.out_height = 0;
     if (cfg.monitor < 0) cfg.monitor = 0;
     if (cfg.out_dir.empty()) cfg.out_dir = ".";

@@ -44,6 +44,19 @@ extern "C" {
 #include <libswresample/swresample.h>
 }
 
+// Baja el volumen un instante cuando un pico se pasaria del maximo de 16 bits y
+// lo devuelve de a poco: asi subir el microfono no distorsiona (recortar los
+// picos si). Con audio que no se pasa, no cambia nada.
+struct PeakLimiter {
+    float env = 0.0f;
+    // peak: el valor absoluto mas alto de este frame. Devuelve por cuanto multiplicarlo.
+    float gain(float peak) {
+        env *= 0.99986f; // ~150 ms a 48 kHz
+        if (peak > env) env = peak;
+        return env > 32767.0f ? 32767.0f / env : 1.0f;
+    }
+};
+
 class AudioCapture {
 public:
     AudioCapture() = default;
@@ -117,6 +130,8 @@ private:
 
     Source sys_;
     Source mic_;
+    PeakLimiter mic_limiter_;
+    PeakLimiter mix_limiter_;
 
     std::thread thread_;
     HANDLE stop_event_ = nullptr;

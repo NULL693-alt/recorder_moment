@@ -9,7 +9,7 @@
 ; desinstalador. Los clips y los ajustes (%APPDATA%) no se tocan al desinstalar.
 
 #define AppName "recorder_moment"
-#define AppVersion "1.3.1"
+#define AppVersion "1.3.2"
 
 [Setup]
 AppId={{6F2C4B1E-8A3D-4E7F-9B21-5D0C7A9E3F14}
